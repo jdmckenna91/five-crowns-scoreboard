@@ -1,0 +1,1187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Five Crowns — Scoreboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=Space+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --felt-deep:#0f2b22;
+    --felt:#163d30;
+    --felt-light:#1f4f3e;
+    --gold:#cda349;
+    --gold-bright:#e6c478;
+    --cream:#f4ecda;
+    --cream-dim:#d6cbae;
+    --ink:#10231c;
+    --ruby:#a6433d;
+    --mint:#8fcf9c;
+    --line: rgba(244,236,218,0.14);
+    --ease: cubic-bezier(.16,1,.3,1);
+    --z-sticky:10;
+    --z-modal-backdrop:50;
+    --z-modal:51;
+    --z-toast:60;
+  }
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    margin:0;
+    background:
+      radial-gradient(ellipse at top, var(--felt-light) 0%, var(--felt) 45%, var(--felt-deep) 100%);
+    background-attachment:fixed;
+    color:var(--cream);
+    font-family:'Inter',sans-serif;
+    min-height:100vh;
+    padding-bottom:80px;
+    -webkit-font-smoothing:antialiased;
+  }
+  ::selection{background:var(--gold);color:var(--ink);}
+  :focus-visible{outline:2px solid var(--gold-bright);outline-offset:2px;border-radius:4px;}
+
+  .wrap{max-width:920px;margin:0 auto;padding:28px 18px 0;}
+
+  /* header */
+  header{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:22px;}
+  .brand{display:flex;align-items:center;gap:12px;}
+  .crown-mark{width:38px;height:38px;flex:none;}
+  h1{
+    font-family:'Fraunces',serif;
+    font-weight:700;
+    font-size:clamp(28px,5vw,40px);
+    margin:0;
+    letter-spacing:0.5px;
+    color:var(--cream);
+    text-wrap:balance;
+  }
+  .tagline{font-size:12px;letter-spacing:2px;text-transform:uppercase;color:var(--gold);margin-top:2px;font-weight:600;}
+
+  .round-track{display:flex;gap:6px;align-items:center;flex-wrap:wrap;}
+  .round-pip{
+    width:26px;height:26px;border-radius:50%;
+    display:flex;align-items:center;justify-content:center;
+    font-family:'Space Mono',monospace;font-size:11px;font-weight:700;
+    border:1.5px solid var(--line);color:var(--cream-dim);
+    background:rgba(0,0,0,0.15);
+    transition:background .25s var(--ease), border-color .25s var(--ease), color .25s var(--ease), transform .25s var(--ease), box-shadow .25s var(--ease);
+    cursor:pointer;
+    padding:0;
+  }
+  .round-pip:hover{transform:translateY(-1px);border-color:var(--cream-dim);}
+  .round-pip.done{background:var(--gold);border-color:var(--gold);color:var(--ink);}
+  .round-pip.active{border-color:var(--gold-bright);color:var(--gold-bright);box-shadow:0 0 0 3px rgba(205,163,73,0.18);transform:scale(1.08);}
+  .round-pip.done.active{color:var(--ink);}
+
+  .panel{
+    background:linear-gradient(180deg, rgba(244,236,218,0.05), rgba(244,236,218,0.02));
+    border:1px solid var(--line);
+    border-radius:16px;
+    padding:20px;
+    margin-bottom:20px;
+  }
+  .panel-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;}
+  .panel-head h2{font-family:'Fraunces',serif;font-size:19px;margin:0;font-weight:600;}
+  .sub{color:var(--cream-dim);font-size:13px;}
+
+  /* round info bar */
+  .round-info{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;}
+  .round-info .stat{display:flex;flex-direction:column;gap:2px;}
+  .round-info .stat .v{font-family:'Fraunces',serif;font-size:26px;font-weight:700;color:var(--gold-bright);line-height:1.15;}
+  .round-info .stat .l{font-size:11px;text-transform:uppercase;letter-spacing:1.5px;color:var(--cream-dim);}
+  .dealer-btn{
+    background:none;border:none;padding:0;text-align:left;
+    font-family:'Fraunces',serif;font-size:20px;font-weight:700;color:var(--gold-bright);
+    line-height:1.4;max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+    border-bottom:1px dashed rgba(205,163,73,0.5);
+    transition:color .15s var(--ease), border-color .15s var(--ease);
+  }
+  .dealer-btn:hover{color:var(--cream);border-bottom-color:var(--cream-dim);}
+  /* wild rank rendered as a tiny card face */
+  .wild-card-chip{
+    display:inline-flex;align-items:center;justify-content:center;
+    min-width:30px;height:40px;padding:0 5px;
+    background:var(--cream);color:var(--ruby);
+    border-radius:5px;border:1px solid rgba(0,0,0,0.15);
+    font-family:'Fraunces',serif;font-weight:700;font-size:20px;
+    box-shadow:0 2px 5px rgba(0,0,0,0.3);
+  }
+
+  button{font-family:inherit;cursor:pointer;}
+
+  .btn{
+    border:1px solid var(--gold);
+    background:transparent;
+    color:var(--gold-bright);
+    padding:9px 16px;
+    border-radius:10px;
+    font-size:13px;
+    font-weight:600;
+    letter-spacing:0.3px;
+    transition:background .15s var(--ease), color .15s var(--ease), border-color .15s var(--ease), transform .1s var(--ease);
+  }
+  .btn:hover{background:rgba(205,163,73,0.12);}
+  .btn:active{transform:translateY(1px);}
+  .btn.solid{background:var(--gold);color:var(--ink);border-color:var(--gold);}
+  .btn.solid:hover{background:var(--gold-bright);}
+  .btn.ghost{border-color:var(--line);color:var(--cream-dim);}
+  .btn.ghost:hover{border-color:var(--cream-dim);color:var(--cream);}
+  .btn.danger-armed{border-color:var(--ruby);color:#e08f8a;background:rgba(166,67,61,0.12);}
+  .btn:disabled{opacity:0.35;cursor:not-allowed;transform:none;}
+  .btn.small{padding:6px 11px;font-size:12px;border-radius:8px;}
+
+  /* leaderboard */
+  .board{display:flex;flex-direction:column;gap:8px;}
+  .row{
+    display:grid;
+    grid-template-columns:34px 1fr auto auto;
+    align-items:center;
+    gap:12px;
+    padding:12px 14px;
+    border-radius:12px;
+    background:rgba(0,0,0,0.16);
+    border:1px solid transparent;
+    transition:border-color .3s var(--ease), background .3s var(--ease);
+    will-change:transform;
+  }
+  .row.lead{border-color:var(--gold);background:linear-gradient(90deg, rgba(205,163,73,0.16), rgba(205,163,73,0.04));}
+  .rank{
+    font-family:'Fraunces',serif;font-weight:700;font-size:18px;color:var(--cream-dim);
+    width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+    background:rgba(244,236,218,0.06);
+    transition:background .3s var(--ease), color .3s var(--ease);
+  }
+  .row.lead .rank{color:var(--ink);background:var(--gold);}
+  .pname{font-weight:600;font-size:15.5px;min-width:0;overflow-wrap:anywhere;}
+  .row.lead .pname::before{content:"♛ ";color:var(--gold-bright);}
+  .pname .delta{display:block;font-size:11px;color:var(--cream-dim);font-weight:500;margin-top:1px;}
+  .score-total{font-family:'Space Mono',monospace;font-weight:700;font-size:20px;color:var(--cream);}
+  .row.lead .score-total{color:var(--gold-bright);}
+  .score-total.bump{animation:bump .5s var(--ease);}
+  @keyframes bump{
+    0%{transform:scale(1);}
+    35%{transform:scale(1.35);color:var(--gold-bright);}
+    100%{transform:scale(1);}
+  }
+  .row-actions{display:flex;gap:6px;}
+
+  .empty{text-align:center;color:var(--cream-dim);padding:26px 10px 30px;font-size:14px;}
+  .empty-fan{display:flex;justify-content:center;margin-bottom:14px;}
+  .empty-fan .mini{
+    width:56px;filter:drop-shadow(0 4px 6px rgba(0,0,0,0.35));
+  }
+  .empty-fan .mini:nth-child(1){transform:rotate(-14deg) translateX(10px) translateY(6px);}
+  .empty-fan .mini:nth-child(2){transform:translateY(-2px);z-index:1;}
+  .empty-fan .mini:nth-child(3){transform:rotate(14deg) translateX(-10px) translateY(6px);}
+  .empty-fan svg{display:block;width:100%;height:auto;border-radius:6px;}
+
+  /* add player */
+  .add-player{display:flex;gap:8px;margin-top:14px;}
+  .add-player input{
+    flex:1;min-width:0;background:rgba(0,0,0,0.2);border:1px solid var(--line);border-radius:10px;
+    padding:10px 14px;color:var(--cream);font-size:14px;outline:none;
+    transition:border-color .15s var(--ease);
+  }
+  .add-player input::placeholder{color:var(--cream-dim);}
+  .add-player input:focus{border-color:var(--gold);}
+
+  /* round grid (history) */
+  .history-table{width:100%;border-collapse:collapse;font-size:13px;}
+  .history-table th, .history-table td{padding:8px 10px;text-align:center;border-bottom:1px solid var(--line);}
+  .history-table th{color:var(--gold);font-weight:600;font-family:'Space Mono',monospace;font-size:11px;text-transform:uppercase;letter-spacing:1px;}
+  .history-table td.name-cell{text-align:left;font-weight:600;}
+  .history-table td.total-cell{font-family:'Space Mono',monospace;font-weight:700;color:var(--gold-bright);}
+  .history-table td[data-pid]{cursor:pointer;transition:background .15s var(--ease);border-radius:6px;}
+  .history-table td[data-pid]:hover{background:rgba(205,163,73,0.14);}
+  .history-wrap{overflow-x:auto;scrollbar-width:thin;scrollbar-color:var(--gold) transparent;}
+
+  /* score entry modal */
+  .overlay{
+    position:fixed;inset:0;background:rgba(8,18,14,0.72);backdrop-filter:blur(3px);
+    display:flex;align-items:flex-end;justify-content:center;z-index:var(--z-modal-backdrop);
+    opacity:0;pointer-events:none;transition:opacity .2s var(--ease);
+  }
+  .overlay.show{opacity:1;pointer-events:auto;}
+  @media(min-width:700px){.overlay{align-items:center;}}
+
+  .modal{
+    width:100%;max-width:560px;max-height:90vh;overflow-y:auto;
+    background:linear-gradient(180deg, #1b4334, #102920);
+    border:1px solid var(--line);
+    border-radius:20px 20px 0 0;
+    padding:22px 20px 26px;
+    transform:translateY(30px);transition:transform .3s var(--ease);
+    z-index:var(--z-modal);
+  }
+  @media(min-width:700px){.modal{border-radius:16px;transform:translateY(14px);}}
+  .overlay.show .modal{transform:translateY(0);}
+
+  .modal-head{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px;}
+  .modal-head h3{font-family:'Fraunces',serif;font-size:22px;margin:0;}
+  .modal-head .close{
+    background:none;border:none;color:var(--cream-dim);font-size:24px;line-height:1;padding:4px 8px;
+    border-radius:8px;transition:color .15s var(--ease), background .15s var(--ease);
+  }
+  .modal-head .close:hover{color:var(--cream);background:rgba(244,236,218,0.08);}
+  .modal-sub{color:var(--cream-dim);font-size:13px;margin-bottom:18px;}
+  .modal-sub .editing-note{color:var(--gold-bright);}
+
+  .running-total{
+    display:flex;align-items:baseline;justify-content:space-between;gap:14px;
+    background:rgba(0,0,0,0.22);border-radius:14px;padding:16px 18px;margin-bottom:16px;
+    border:1px solid var(--line);
+  }
+  .running-total .label{font-size:12px;text-transform:uppercase;letter-spacing:1.5px;color:var(--cream-dim);margin-bottom:6px;}
+  .running-total .val{font-family:'Fraunces',serif;font-size:40px;font-weight:700;color:var(--gold-bright);transition:color .2s var(--ease);}
+  .running-total .val.zero-out{color:var(--mint);}
+
+  .card-grid{
+    display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-bottom:16px;
+  }
+  @media(min-width:480px){.card-grid{grid-template-columns:repeat(6,1fr);}}
+  .card-btn{
+    aspect-ratio:0.68;
+    background:var(--cream);
+    color:var(--ink);
+    border:1px solid rgba(0,0,0,0.12);
+    border-radius:8px;
+    padding:0;
+    position:relative;
+    overflow:hidden;
+    transition:transform .1s var(--ease), box-shadow .18s var(--ease), border-color .18s var(--ease);
+    box-shadow:0 2px 6px rgba(0,0,0,0.25);
+  }
+  .card-btn svg{display:block;width:100%;height:100%;}
+  .card-btn .pts-tag{
+    position:absolute;bottom:3px;left:0;right:0;text-align:center;
+    font-family:'Space Mono',monospace;font-size:9px;color:#5d5340;letter-spacing:0.3px;
+    pointer-events:none;
+  }
+  .card-btn:hover{transform:translateY(-3px);box-shadow:0 6px 12px rgba(0,0,0,0.3);}
+  .card-btn:active{transform:translateY(1px) scale(0.96);box-shadow:0 1px 3px rgba(0,0,0,0.2);}
+  .card-btn.wild{border:2px solid var(--gold-bright);box-shadow:0 0 0 3px rgba(205,163,73,0.25), 0 2px 6px rgba(0,0,0,0.25);}
+  .card-btn.wild .pts-tag{color:#8a6c1c;font-weight:700;}
+  .count-badge{
+    position:absolute;top:4px;right:4px;
+    background:var(--ruby);color:var(--cream);
+    font-family:'Space Mono',monospace;font-weight:700;font-size:10px;
+    min-width:18px;height:18px;border-radius:9px;
+    display:flex;align-items:center;justify-content:center;
+    padding:0 4px;
+    box-shadow:0 1px 3px rgba(0,0,0,0.35);
+    opacity:0;transform:scale(0.6);
+    transition:opacity .15s var(--ease), transform .15s var(--ease);
+    pointer-events:none;
+  }
+  .count-badge.show{opacity:1;transform:scale(1);}
+
+  .picked-row{display:flex;flex-wrap:wrap;gap:6px;min-height:34px;}
+  .chip{
+    display:flex;align-items:center;gap:6px;
+    background:rgba(244,236,218,0.08);border:1px solid var(--line);
+    border-radius:20px;padding:5px 10px 5px 12px;font-size:12.5px;font-family:'Space Mono',monospace;
+    animation:chip-in .18s var(--ease);
+  }
+  @keyframes chip-in{from{opacity:0;transform:scale(0.85);}to{opacity:1;transform:scale(1);}}
+  .chip button{background:none;border:none;color:var(--cream-dim);font-size:14px;line-height:1;padding:0;}
+  .chip button:hover{color:var(--ruby);}
+
+  .quick-entry{display:flex;align-items:center;gap:10px;margin-bottom:16px;}
+  .quick-entry .qe-label{font-size:12px;text-transform:uppercase;letter-spacing:1.5px;color:var(--cream-dim);white-space:nowrap;}
+  .quick-entry input{
+    flex:1;min-width:0;background:rgba(0,0,0,0.2);border:1px solid var(--line);border-radius:10px;
+    padding:10px 14px;color:var(--cream);font-size:16px;font-family:'Space Mono',monospace;font-weight:700;
+    outline:none;transition:border-color .15s var(--ease);
+    -moz-appearance:textfield;appearance:textfield;
+  }
+  .quick-entry input::-webkit-outer-spin-button,
+  .quick-entry input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0;}
+  .quick-entry input::placeholder{color:var(--cream-dim);font-family:'Inter',sans-serif;font-weight:400;font-size:13px;}
+  .quick-entry input:focus{border-color:var(--gold);}
+
+  .modal-actions{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;}
+
+  .toggle-zero{
+    display:flex;align-items:center;gap:8px;margin-bottom:16px;
+    font-size:13px;color:var(--cream-dim);cursor:pointer;user-select:none;
+  }
+  .toggle-zero input{width:16px;height:16px;accent-color:var(--gold);}
+
+  footer{text-align:center;color:var(--cream-dim);font-size:12px;margin-top:30px;padding:0 10px;}
+  footer a{color:var(--gold);text-decoration:none;}
+
+  /* tabs */
+  .tabs{display:flex;gap:6px;margin-bottom:18px;border-bottom:1px solid var(--line);}
+  .tab-btn{
+    background:none;border:none;color:var(--cream-dim);
+    padding:10px 4px;margin-right:18px;font-size:14px;font-weight:600;
+    border-bottom:2px solid transparent;letter-spacing:0.2px;
+    transition:color .15s var(--ease), border-color .15s var(--ease);
+  }
+  .tab-btn.active{color:var(--gold-bright);border-bottom-color:var(--gold);}
+  .tab-btn:hover{color:var(--cream);}
+
+  .finish-row{
+    display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;
+    margin-top:16px;padding-top:14px;border-top:1px solid var(--line);
+  }
+
+  /* stats board */
+  .stats-grid{display:flex;flex-direction:column;gap:8px;}
+  .stat-row{
+    display:grid;grid-template-columns:1fr auto auto auto;gap:14px;align-items:center;
+    padding:12px 14px;border-radius:12px;background:rgba(0,0,0,0.16);
+  }
+  .stat-row .sname{font-weight:600;font-size:14.5px;overflow-wrap:anywhere;}
+  .stat-row .scol{display:flex;flex-direction:column;align-items:flex-end;min-width:54px;}
+  .stat-row .scol .sv{font-family:'Space Mono',monospace;font-weight:700;font-size:15px;color:var(--gold-bright);}
+  .stat-row .scol .sl{font-size:10px;text-transform:uppercase;letter-spacing:1px;color:var(--cream-dim);}
+  .stat-row.top .sname::before{content:"♛ ";color:var(--gold);}
+
+  /* past games */
+  .game-card{
+    border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:10px;
+    background:rgba(0,0,0,0.12);
+  }
+  .game-card .gc-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:10px;flex-wrap:wrap;}
+  .game-card .gc-date{font-family:'Space Mono',monospace;font-size:11.5px;color:var(--gold);letter-spacing:0.4px;}
+  .game-card .gc-rounds{font-size:11.5px;color:var(--cream-dim);}
+  .game-card .gc-standings{display:flex;flex-wrap:wrap;gap:8px;}
+  .gc-pill{
+    font-size:12.5px;background:rgba(244,236,218,0.06);border:1px solid var(--line);
+    border-radius:20px;padding:4px 10px;font-family:'Space Mono',monospace;
+  }
+  .gc-pill.win{border-color:var(--gold);color:var(--gold-bright);}
+
+  /* toast */
+  .toast{
+    position:fixed;left:50%;bottom:24px;z-index:var(--z-toast);
+    transform:translate(-50%, 16px);
+    background:linear-gradient(180deg, #1b4334, #123125);
+    border:1px solid var(--gold);
+    color:var(--cream);
+    padding:12px 18px;border-radius:12px;
+    font-size:13.5px;font-weight:500;
+    box-shadow:0 6px 18px rgba(0,0,0,0.4);
+    opacity:0;pointer-events:none;
+    transition:opacity .25s var(--ease), transform .25s var(--ease);
+    max-width:min(90vw, 480px);text-align:center;
+  }
+  .toast.show{opacity:1;transform:translate(-50%, 0);}
+  .toast .t-accent{color:var(--gold-bright);font-weight:700;}
+
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{
+      animation-duration:0.01ms !important;
+      animation-iteration-count:1 !important;
+      transition-duration:0.01ms !important;
+    }
+    html{scroll-behavior:auto;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="brand">
+      <svg class="crown-mark" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+        <path d="M6 34L9 16L18 25L24 12L30 25L39 16L42 34H6Z" stroke="#cda349" stroke-width="2.4" stroke-linejoin="round"/>
+        <circle cx="9" cy="16" r="2.4" fill="#cda349"/>
+        <circle cx="24" cy="12" r="2.4" fill="#cda349"/>
+        <circle cx="39" cy="16" r="2.4" fill="#cda349"/>
+        <line x1="6" y1="38" x2="42" y2="38" stroke="#cda349" stroke-width="2.4"/>
+      </svg>
+      <div>
+        <h1>Five Crowns</h1>
+        <div class="tagline">Live Scoreboard</div>
+      </div>
+    </div>
+    <div id="roundTrack" class="round-track" aria-label="Rounds"></div>
+  </header>
+
+  <div class="tabs">
+    <button class="tab-btn active" id="tabCurrentBtn">Current Game</button>
+    <button class="tab-btn" id="tabHistoryBtn">History</button>
+  </div>
+
+  <div id="currentGameTab">
+  <!-- Round status -->
+  <div class="panel">
+    <div class="round-info">
+      <div class="stat">
+        <span class="v" id="roundNum">1</span>
+        <span class="l">Round</span>
+      </div>
+      <div class="stat">
+        <span class="v" id="handSize">3</span>
+        <span class="l">Cards Dealt</span>
+      </div>
+      <div class="stat">
+        <span class="wild-card-chip" id="wildRank">3</span>
+        <span class="l">Wild Card</span>
+      </div>
+      <div class="stat">
+        <button class="dealer-btn" id="dealerBtn" title="Tap to change who deals">—</button>
+        <span class="l">Dealer</span>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn ghost small" id="prevRoundBtn">← Prev</button>
+        <button class="btn small" id="nextRoundBtn">Next Round →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Leaderboard -->
+  <div class="panel">
+    <div class="panel-head">
+      <h2>Standings</h2>
+      <span class="sub" id="standingsSub">lower score wins</span>
+    </div>
+    <div class="board" id="board"></div>
+
+    <div class="add-player">
+      <input type="text" id="newPlayerInput" placeholder="Add a player…" maxlength="20" aria-label="New player name">
+      <button class="btn" id="addPlayerBtn">Add</button>
+    </div>
+
+    <div class="finish-row">
+      <span class="sub" id="finishHint">finish the game once all rounds are scored to save it to history</span>
+      <button class="btn solid" id="finishGameBtn" disabled>Finish Game</button>
+    </div>
+  </div>
+
+  <!-- Round breakdown -->
+  <div class="panel" id="historyPanel" style="display:none;">
+    <div class="panel-head">
+      <h2>Round Breakdown</h2>
+      <span class="sub">tap a cell to edit</span>
+    </div>
+    <div class="history-wrap">
+      <table class="history-table" id="historyTable"></table>
+    </div>
+  </div>
+  </div>
+
+  <div id="historyTab" style="display:none;">
+    <div class="panel">
+      <div class="panel-head">
+        <h2>Player Stats</h2>
+        <span class="sub">across all saved games</span>
+      </div>
+      <div id="statsBoard"></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <h2>Past Games</h2>
+        <span class="sub" id="pastGamesSub"></span>
+      </div>
+      <div id="pastGames"></div>
+    </div>
+  </div>
+
+  <footer>Five Crowns™ is a trademark of its respective owner — this is an unofficial scorekeeping tool.</footer>
+</div>
+
+<!-- Score entry modal -->
+<div class="overlay" id="overlay">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalPlayerName" tabindex="-1">
+    <div class="modal-head">
+      <h3 id="modalPlayerName">Player</h3>
+      <button class="close" id="closeModal" aria-label="Close">&times;</button>
+    </div>
+    <div class="modal-sub" id="modalSub">Round 1 · tap each card in hand</div>
+
+    <div class="running-total">
+      <div style="min-width:0;">
+        <div class="label">Round Score</div>
+        <div class="picked-row" id="pickedRow"></div>
+      </div>
+      <div class="val" id="runningTotal">0</div>
+    </div>
+
+    <label class="toggle-zero">
+      <input type="checkbox" id="wentOutClean">
+      Went out with zero cards (score = 0)
+    </label>
+
+    <div class="card-grid" id="cardGrid"></div>
+
+    <div class="quick-entry">
+      <span class="qe-label">Quick entry</span>
+      <input type="number" id="quickTotal" inputmode="numeric" min="0" max="999" placeholder="or just type the total…" aria-label="Type the round total directly">
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn ghost small" id="undoBtn">Undo last</button>
+      <button class="btn ghost small" id="clearBtn">Clear</button>
+      <button class="btn solid" id="submitScoreBtn">Submit Score</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+  // ---------- State ----------
+  let players = [];        // { id, name }
+  let scores = {};         // scores[playerId] = [round1, round2, ...] (null = not yet entered)
+  let currentRound = 1;     // 1-indexed, max 11
+  const TOTAL_ROUNDS = 11;
+  let pickedCards = [];     // current modal picks: {label, pts}
+  let activePlayerId = null;
+  let wentOutClean = false;
+  let modalIsEdit = false;  // true when replacing an already-entered score
+  let lastScoredPid = null; // for the score bump animation
+  let dealerStart = 0;      // index into players[] of the round-1 dealer
+  let gameHistory = [];     // [{ id, timestamp, players: [{name, total}], winnerNames }]
+
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+  // ---------- Persistence ----------
+  const LS_KEY = 'fiveCrownsScoreboard.v1';
+  function save(){
+    try{
+      localStorage.setItem(LS_KEY, JSON.stringify({
+        players, scores, currentRound, dealerStart, gameHistory
+      }));
+    }catch(e){ /* private mode / quota — play on without saving */ }
+  }
+  function load(){
+    try{
+      const d = JSON.parse(localStorage.getItem(LS_KEY));
+      if(!d || !Array.isArray(d.players)) return;
+      players = d.players;
+      scores = d.scores || {};
+      currentRound = Math.min(Math.max(d.currentRound || 1, 1), TOTAL_ROUNDS);
+      dealerStart = d.dealerStart || 0;
+      gameHistory = Array.isArray(d.gameHistory) ? d.gameHistory : [];
+    }catch(e){ /* corrupt state — start fresh */ }
+  }
+
+  function dealerForRound(r){
+    if(players.length === 0) return null;
+    return players[(dealerStart + r - 1) % players.length];
+  }
+
+  // card values: 3-10 face value, J/Q/K = 10, Joker = 20
+  // Five Crowns is played with 5 suits — hearts, diamonds, clubs, spades, stars.
+  // Suit assignment here is purely visual variety; it doesn't affect scoring.
+  const SUITS = [
+    {sym:'♥', color:'#a6433d'},
+    {sym:'♦', color:'#a6433d'},
+    {sym:'♣', color:'#1b1b1b'},
+    {sym:'♠', color:'#1b1b1b'},
+    {sym:'★', color:'#b8862f'}
+  ];
+  const CARD_DEFS = [
+    {label:'3', pts:3}, {label:'4', pts:4}, {label:'5', pts:5}, {label:'6', pts:6},
+    {label:'7', pts:7}, {label:'8', pts:8}, {label:'9', pts:9}, {label:'10', pts:10},
+    {label:'J', pts:10}, {label:'Q', pts:10}, {label:'K', pts:10}, {label:'Joker', pts:20}
+  ].map((d, i) => ({...d, suit: SUITS[i % SUITS.length]}));
+
+  function cardFaceSVG(def){
+    if(def.label === 'Joker'){
+      return `
+      <svg viewBox="0 0 100 140" xmlns="http://www.w3.org/2000/svg">
+        <rect x="2" y="2" width="96" height="136" rx="8" fill="#f4ecda" stroke="rgba(0,0,0,0.12)"/>
+        <text x="10" y="24" font-family="Fraunces, serif" font-weight="700" font-size="16" fill="#a6433d">J</text>
+        <text x="90" y="124" font-family="Fraunces, serif" font-weight="700" font-size="16" fill="#a6433d" text-anchor="end">J</text>
+        <g transform="translate(50,66)">
+          <path d="M-22 18 L-22 4 L-11 14 L0 -16 L11 14 L22 4 L22 18 Z" fill="#a6433d"/>
+          <circle cx="-22" cy="2" r="3.4" fill="#a6433d"/>
+          <circle cx="0" cy="-18" r="3.4" fill="#a6433d"/>
+          <circle cx="22" cy="2" r="3.4" fill="#a6433d"/>
+          <rect x="-22" y="18" width="44" height="6" rx="2" fill="#a6433d"/>
+        </g>
+      </svg>`;
+    }
+    const c = def.suit.color;
+    return `
+    <svg viewBox="0 0 100 140" xmlns="http://www.w3.org/2000/svg">
+      <rect x="2" y="2" width="96" height="136" rx="8" fill="#f4ecda" stroke="rgba(0,0,0,0.12)"/>
+      <text x="10" y="24" font-family="Fraunces, serif" font-weight="700" font-size="17" fill="${c}">${def.label}</text>
+      <text x="10" y="38" font-family="Arial, sans-serif" font-size="13" fill="${c}">${def.suit.sym}</text>
+      <text x="90" y="124" font-family="Fraunces, serif" font-weight="700" font-size="17" fill="${c}" text-anchor="end">${def.label}</text>
+      <text x="90" y="110" font-family="Arial, sans-serif" font-size="13" fill="${c}" text-anchor="end">${def.suit.sym}</text>
+      <text x="50" y="80" font-family="Arial, sans-serif" font-size="40" fill="${c}" text-anchor="middle" opacity="0.92">${def.suit.sym}</text>
+    </svg>`;
+  }
+
+  function handSizeForRound(r){ return r + 2; } // round1=3 cards ... round11=13 cards
+  function wildRankForRound(r){
+    const ranks = ['3','4','5','6','7','8','9','10','J','Q','K'];
+    return ranks[r-1];
+  }
+
+  // ---------- Elements ----------
+  const boardEl = document.getElementById('board');
+  const roundTrackEl = document.getElementById('roundTrack');
+  const roundNumEl = document.getElementById('roundNum');
+  const handSizeEl = document.getElementById('handSize');
+  const wildRankEl = document.getElementById('wildRank');
+  const historyPanel = document.getElementById('historyPanel');
+  const historyTable = document.getElementById('historyTable');
+
+  const overlay = document.getElementById('overlay');
+  const modalEl = overlay.querySelector('.modal');
+  const modalPlayerName = document.getElementById('modalPlayerName');
+  const modalSub = document.getElementById('modalSub');
+  const cardGrid = document.getElementById('cardGrid');
+  const pickedRow = document.getElementById('pickedRow');
+  const runningTotalEl = document.getElementById('runningTotal');
+  const wentOutCheckbox = document.getElementById('wentOutClean');
+  const submitScoreBtn = document.getElementById('submitScoreBtn');
+  const quickTotalInput = document.getElementById('quickTotal');
+  const toastEl = document.getElementById('toast');
+
+  // The typed total (quick entry) and picked cards are mutually exclusive:
+  // typing clears the cards, tapping a card clears the typed value.
+  function quickValue(){
+    const v = quickTotalInput.value.trim();
+    if(v === '') return null;
+    const n = parseInt(v, 10);
+    if(isNaN(n) || n < 0) return null;
+    return Math.min(n, 999);
+  }
+  function currentTotal(){
+    if(wentOutClean) return 0;
+    const q = quickValue();
+    if(q !== null) return q;
+    return pickedCards.reduce((s,c)=>s+c.pts,0);
+  }
+
+  // ---------- Toast ----------
+  let toastTimer = null;
+  function showToast(html, ms){
+    toastEl.innerHTML = html;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(()=> toastEl.classList.remove('show'), ms || 3200);
+  }
+
+  // ---------- Init card grid (static) ----------
+  CARD_DEFS.forEach(def=>{
+    const btn = document.createElement('button');
+    btn.className = 'card-btn' + (def.label === 'Joker' ? ' joker' : '');
+    btn.innerHTML = cardFaceSVG(def) + `<span class="pts-tag">${def.pts} pts</span><span class="count-badge" data-label="${def.label}">x1</span>`;
+    btn.setAttribute('aria-label', def.label + ', ' + def.pts + ' points');
+    btn.addEventListener('click', ()=> addCard(def));
+    cardGrid.appendChild(btn);
+  });
+
+  function highlightWildCard(){
+    const wild = wildRankForRound(currentRound);
+    [...cardGrid.children].forEach((btn,i)=>{
+      btn.classList.remove('wild');
+      if(CARD_DEFS[i].label === wild) btn.classList.add('wild');
+    });
+  }
+
+  // ---------- Round track ----------
+  function renderRoundTrack(){
+    roundTrackEl.innerHTML = '';
+    for(let r=1; r<=TOTAL_ROUNDS; r++){
+      const pip = document.createElement('button');
+      pip.className = 'round-pip';
+      pip.textContent = r;
+      const roundComplete = players.length>0 && players.every(p => scores[p.id] && scores[p.id][r-1] != null);
+      if(roundComplete) pip.classList.add('done');
+      if(r===currentRound) pip.classList.add('active');
+      pip.title = 'Jump to round ' + r;
+      pip.setAttribute('aria-label', 'Jump to round ' + r + (roundComplete ? ' (scored)' : ''));
+      pip.addEventListener('click', ()=>{ currentRound = r; renderAll(); });
+      roundTrackEl.appendChild(pip);
+    }
+  }
+
+  // ---------- Standings ----------
+  function totalFor(playerId){
+    const arr = scores[playerId] || [];
+    return arr.reduce((sum,v)=> sum + (v==null?0:v), 0);
+  }
+  function roundsPlayedFor(playerId){
+    const arr = scores[playerId] || [];
+    return arr.filter(v=>v!=null).length;
+  }
+  function playersHaveAnyScore(){
+    return players.some(p => roundsPlayedFor(p.id) > 0);
+  }
+
+  function renderEmptyBoard(){
+    const fan = [CARD_DEFS[8], CARD_DEFS[11], CARD_DEFS[2]]; // J, Joker, 5
+    boardEl.innerHTML = `
+      <div class="empty">
+        <div class="empty-fan" aria-hidden="true">
+          ${fan.map(d=>`<div class="mini">${cardFaceSVG(d)}</div>`).join('')}
+        </div>
+        Add players below to deal into round one.
+      </div>`;
+  }
+
+  function renderBoard(){
+    // FLIP: capture current row positions before rebuilding
+    const prevTops = {};
+    boardEl.querySelectorAll('.row[data-pid]').forEach(r=>{
+      prevTops[r.dataset.pid] = r.getBoundingClientRect().top;
+    });
+
+    boardEl.innerHTML = '';
+    if(players.length === 0){
+      renderEmptyBoard();
+      return;
+    }
+    const ranked = [...players].sort((a,b)=> totalFor(a.id) - totalFor(b.id));
+    ranked.forEach((p, idx)=>{
+      const row = document.createElement('div');
+      row.className = 'row';
+      row.dataset.pid = p.id;
+      if(idx===0 && playersHaveAnyScore()) row.classList.add('lead');
+
+      const played = roundsPlayedFor(p.id);
+      const curHas = scores[p.id] && scores[p.id][currentRound-1] != null;
+      const dealer = dealerForRound(currentRound);
+      const dealsNote = dealer && dealer.id === p.id ? ' · dealing' : '';
+
+      row.innerHTML = `
+        <div class="rank">${idx+1}</div>
+        <div class="pname">${escapeHtml(p.name)}<span class="delta">${played} round${played===1?'':'s'} played${dealsNote}</span></div>
+        <div class="score-total">${totalFor(p.id)}</div>
+        <div class="row-actions"></div>
+      `;
+      const actions = row.querySelector('.row-actions');
+
+      const scoreBtn = document.createElement('button');
+      scoreBtn.className = 'btn small' + (curHas ? ' ghost' : ' solid');
+      scoreBtn.textContent = curHas ? 'Edit R'+currentRound : 'Score R'+currentRound;
+      scoreBtn.addEventListener('click', ()=> openModal(p.id));
+      actions.appendChild(scoreBtn);
+
+      const delBtn = document.createElement('button');
+      delBtn.className = 'btn ghost small';
+      delBtn.textContent = '✕';
+      delBtn.title = 'Remove player';
+      delBtn.setAttribute('aria-label', 'Remove ' + p.name);
+      delBtn.addEventListener('click', ()=> requestRemovePlayer(p.id, delBtn));
+      actions.appendChild(delBtn);
+
+      if(p.id === lastScoredPid){
+        row.querySelector('.score-total').classList.add('bump');
+      }
+      boardEl.appendChild(row);
+    });
+    lastScoredPid = null;
+
+    // FLIP: animate rows from old position to new
+    if(!reduceMotion.matches){
+      requestAnimationFrame(()=>{
+        boardEl.querySelectorAll('.row[data-pid]').forEach(r=>{
+          const old = prevTops[r.dataset.pid];
+          if(old == null) return;
+          const delta = old - r.getBoundingClientRect().top;
+          if(Math.abs(delta) < 2) return;
+          r.animate(
+            [{transform:`translateY(${delta}px)`},{transform:'translateY(0)'}],
+            {duration:380, easing:'cubic-bezier(.16,1,.3,1)'}
+          );
+        });
+      });
+    }
+  }
+
+  function escapeHtml(s){
+    return s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+
+  // ---------- History table ----------
+  function renderHistory(){
+    if(players.length === 0 || !playersHaveAnyScore()){
+      historyPanel.style.display = 'none';
+      return;
+    }
+    historyPanel.style.display = '';
+    const maxRound = Math.max(...players.map(p => roundsPlayedFor(p.id)), currentRound);
+    let html = '<thead><tr><th style="text-align:left;">Player</th>';
+    for(let r=1; r<=Math.min(maxRound, TOTAL_ROUNDS); r++){
+      html += `<th>R${r}</th>`;
+    }
+    html += '<th>Total</th></tr></thead><tbody>';
+    const ranked = [...players].sort((a,b)=> totalFor(a.id) - totalFor(b.id));
+    ranked.forEach(p=>{
+      html += `<tr><td class="name-cell">${escapeHtml(p.name)}</td>`;
+      for(let r=1; r<=Math.min(maxRound, TOTAL_ROUNDS); r++){
+        const v = (scores[p.id] && scores[p.id][r-1] != null) ? scores[p.id][r-1] : '–';
+        html += `<td data-pid="${p.id}" data-r="${r}">${v}</td>`;
+      }
+      html += `<td class="total-cell">${totalFor(p.id)}</td></tr>`;
+    });
+    html += '</tbody>';
+    historyTable.innerHTML = html;
+
+    historyTable.querySelectorAll('td[data-pid]').forEach(td=>{
+      td.addEventListener('click', ()=>{
+        const pid = td.getAttribute('data-pid');
+        const r = parseInt(td.getAttribute('data-r'));
+        currentRound = r;
+        renderRoundInfo();
+        renderRoundTrack();
+        openModal(pid);
+      });
+    });
+  }
+
+  // ---------- Round info ----------
+  function renderRoundInfo(){
+    roundNumEl.textContent = currentRound;
+    handSizeEl.textContent = handSizeForRound(currentRound);
+    wildRankEl.textContent = wildRankForRound(currentRound);
+    const dealer = dealerForRound(currentRound);
+    const dealerBtn = document.getElementById('dealerBtn');
+    dealerBtn.textContent = dealer ? dealer.name : '—';
+    dealerBtn.disabled = !dealer;
+    document.getElementById('prevRoundBtn').disabled = currentRound <= 1;
+    document.getElementById('nextRoundBtn').disabled = currentRound >= TOTAL_ROUNDS;
+  }
+
+  document.getElementById('dealerBtn').addEventListener('click', ()=>{
+    if(players.length < 2) return;
+    dealerStart = (dealerStart + 1) % players.length;
+    renderAll();
+    const dealer = dealerForRound(currentRound);
+    showToast(`<span class="t-accent">${escapeHtml(dealer.name)}</span> deals round ${currentRound}`);
+  });
+
+  document.getElementById('prevRoundBtn').addEventListener('click', ()=>{
+    if(currentRound>1){ currentRound--; renderAll(); }
+  });
+  document.getElementById('nextRoundBtn').addEventListener('click', ()=>{
+    if(currentRound<TOTAL_ROUNDS){ currentRound++; renderAll(); }
+  });
+
+  // ---------- Players ----------
+  document.getElementById('addPlayerBtn').addEventListener('click', addPlayerFromInput);
+  document.getElementById('newPlayerInput').addEventListener('keydown', e=>{
+    if(e.key === 'Enter') addPlayerFromInput();
+  });
+  function addPlayerFromInput(){
+    const input = document.getElementById('newPlayerInput');
+    const name = input.value.trim();
+    if(!name) return;
+    const id = 'p_' + Date.now() + '_' + Math.random().toString(36).slice(2,7);
+    players.push({id, name});
+    scores[id] = [];
+    input.value = '';
+    input.focus();
+    renderAll();
+  }
+
+  // Two-tap remove: first tap arms the button, second tap (within 2.5s) removes.
+  // Players with no scores yet are removed immediately.
+  function requestRemovePlayer(id, btn){
+    if(roundsPlayedFor(id) === 0 || btn.dataset.armed){
+      removePlayer(id);
+      return;
+    }
+    btn.dataset.armed = '1';
+    btn.textContent = 'sure?';
+    btn.classList.add('danger-armed');
+    setTimeout(()=>{
+      if(!btn.isConnected) return;
+      delete btn.dataset.armed;
+      btn.textContent = '✕';
+      btn.classList.remove('danger-armed');
+    }, 2500);
+  }
+  function removePlayer(id){
+    players = players.filter(p=>p.id!==id);
+    delete scores[id];
+    if(players.length > 0) dealerStart = dealerStart % players.length;
+    else dealerStart = 0;
+    renderAll();
+  }
+
+  // ---------- Score entry modal ----------
+  function openModal(playerId){
+    activePlayerId = playerId;
+    pickedCards = [];
+    wentOutClean = false;
+    wentOutCheckbox.checked = false;
+    quickTotalInput.value = '';
+    const existing = scores[playerId] ? scores[playerId][currentRound-1] : null;
+    modalIsEdit = existing != null;
+    const player = players.find(p=>p.id===playerId);
+    modalPlayerName.textContent = player.name;
+    modalSub.innerHTML =
+      `Round ${currentRound} · ${handSizeForRound(currentRound)} cards in hand · wilds are ${wildRankForRound(currentRound)}s` +
+      (modalIsEdit ? ` · <span class="editing-note">replacing ${existing}</span>` : '');
+    submitScoreBtn.textContent = modalIsEdit ? 'Replace Score' : 'Submit Score';
+    highlightWildCard();
+    renderPicked();
+    overlay.classList.add('show');
+    modalEl.focus();
+  }
+  function closeModal(){
+    overlay.classList.remove('show');
+    activePlayerId = null;
+  }
+  document.getElementById('closeModal').addEventListener('click', closeModal);
+  overlay.addEventListener('click', e=>{ if(e.target === overlay) closeModal(); });
+  document.addEventListener('keydown', e=>{
+    if(e.key === 'Escape' && overlay.classList.contains('show')) closeModal();
+  });
+
+  function addCard(def){
+    pickedCards.push(def);
+    wentOutCheckbox.checked = false;
+    wentOutClean = false;
+    quickTotalInput.value = '';
+    renderPicked();
+  }
+  quickTotalInput.addEventListener('input', ()=>{
+    if(quickTotalInput.value.trim() !== ''){
+      pickedCards = [];
+      wentOutCheckbox.checked = false;
+      wentOutClean = false;
+    }
+    renderPicked();
+  });
+  quickTotalInput.addEventListener('keydown', e=>{
+    if(e.key === 'Enter') submitScoreBtn.click();
+  });
+  document.getElementById('undoBtn').addEventListener('click', ()=>{
+    pickedCards.pop();
+    renderPicked();
+  });
+  document.getElementById('clearBtn').addEventListener('click', ()=>{
+    pickedCards = [];
+    renderPicked();
+  });
+  wentOutCheckbox.addEventListener('change', ()=>{
+    wentOutClean = wentOutCheckbox.checked;
+    if(wentOutClean){ pickedCards = []; quickTotalInput.value = ''; }
+    renderPicked();
+  });
+
+  function updateCardCounts(){
+    const counts = {};
+    pickedCards.forEach(c => { counts[c.label] = (counts[c.label] || 0) + 1; });
+    cardGrid.querySelectorAll('.count-badge').forEach(badge=>{
+      const label = badge.getAttribute('data-label');
+      const n = counts[label] || 0;
+      if(n > 0){
+        badge.textContent = 'x' + n;
+        badge.classList.add('show');
+      } else {
+        badge.classList.remove('show');
+      }
+    });
+  }
+
+  function renderPicked(){
+    pickedRow.innerHTML = '';
+    pickedCards.forEach((c, idx)=>{
+      const chip = document.createElement('div');
+      chip.className = 'chip';
+      chip.innerHTML = `${c.label} · ${c.pts}<button data-idx="${idx}" aria-label="Remove ${c.label}">&times;</button>`;
+      chip.querySelector('button').addEventListener('click', ()=>{
+        pickedCards.splice(idx,1);
+        renderPicked();
+      });
+      pickedRow.appendChild(chip);
+    });
+    if(pickedCards.length === 0 && !wentOutClean){
+      pickedRow.innerHTML = quickValue() !== null
+        ? '<span style="color:var(--cream-dim);font-size:12.5px;">typed total</span>'
+        : '<span style="color:var(--cream-dim);font-size:12.5px;">tap cards or type the total</span>';
+    }
+    runningTotalEl.textContent = currentTotal();
+    runningTotalEl.classList.toggle('zero-out', wentOutClean);
+    updateCardCounts();
+  }
+
+  submitScoreBtn.addEventListener('click', ()=>{
+    if(!activePlayerId) return;
+    const pid = activePlayerId;
+    const total = currentTotal();
+    if(!scores[pid]) scores[pid] = [];
+    scores[pid][currentRound-1] = total;
+    lastScoredPid = pid;
+    const wasEdit = modalIsEdit;
+    closeModal();
+    renderAll();
+
+    if(wasEdit) return; // editing an old score shouldn't chain to the next player
+
+    // Chain to the next unscored player in this round
+    const next = players.find(p => !(scores[p.id] && scores[p.id][currentRound-1] != null));
+    if(next){
+      setTimeout(()=> openModal(next.id), reduceMotion.matches ? 0 : 220);
+      return;
+    }
+    // Round complete
+    if(currentRound < TOTAL_ROUNDS){
+      const finished = currentRound;
+      currentRound++;
+      renderAll();
+      showToast(`Round ${finished} in the books — deal <span class="t-accent">${handSizeForRound(currentRound)}</span>, <span class="t-accent">${wildRankForRound(currentRound)}s</span> are wild`);
+    } else {
+      showToast(`All 11 rounds scored — hit <span class="t-accent">Finish Game</span> to save it`);
+    }
+  });
+
+  // ---------- Finish game ----------
+  function allRoundsComplete(){
+    return players.length > 0 && players.every(p => {
+      const arr = scores[p.id] || [];
+      for(let r=0; r<TOTAL_ROUNDS; r++){ if(arr[r] == null) return false; }
+      return true;
+    });
+  }
+
+  document.getElementById('finishGameBtn').addEventListener('click', ()=>{
+    if(players.length === 0) return;
+    const ranked = [...players].sort((a,b)=> totalFor(a.id) - totalFor(b.id));
+    const lowest = totalFor(ranked[0].id);
+    const winners = ranked.filter(p => totalFor(p.id) === lowest);
+    const record = {
+      id: 'g_' + Date.now(),
+      timestamp: new Date().toISOString(),
+      roundsPlayed: Math.max(...players.map(p => roundsPlayedFor(p.id))),
+      players: ranked.map(p => ({ name: p.name, total: totalFor(p.id) })),
+      winnerNames: winners.map(p => p.name)
+    };
+    gameHistory.push(record);
+
+    // reset for a new game, keep the roster so names don't need retyping;
+    // dealer rotation carries on from where the last game left off
+    players.forEach(p => { scores[p.id] = []; });
+    if(players.length > 0) dealerStart = (dealerStart + TOTAL_ROUNDS) % players.length;
+    currentRound = 1;
+    renderAll();
+    switchTab('history');
+    const names = winners.map(w=>escapeHtml(w.name)).join(' & ');
+    showToast(`♛ <span class="t-accent">${names}</span> take${winners.length===1?'s':''} the crown with ${lowest}`, 4200);
+  });
+
+  function renderFinishButton(){
+    const btn = document.getElementById('finishGameBtn');
+    const hint = document.getElementById('finishHint');
+    const ready = allRoundsComplete();
+    btn.disabled = !ready;
+    hint.textContent = ready
+      ? 'all 11 rounds are in — lock it in and save to history'
+      : 'finish the game once all rounds are scored to save it to history';
+  }
+
+  // ---------- Tabs ----------
+  function switchTab(tab){
+    const curTab = document.getElementById('currentGameTab');
+    const histTab = document.getElementById('historyTab');
+    const curBtn = document.getElementById('tabCurrentBtn');
+    const histBtn = document.getElementById('tabHistoryBtn');
+    if(tab === 'history'){
+      curTab.style.display = 'none';
+      histTab.style.display = '';
+      curBtn.classList.remove('active');
+      histBtn.classList.add('active');
+      renderStats();
+    } else {
+      curTab.style.display = '';
+      histTab.style.display = 'none';
+      curBtn.classList.add('active');
+      histBtn.classList.remove('active');
+    }
+  }
+  document.getElementById('tabCurrentBtn').addEventListener('click', ()=> switchTab('current'));
+  document.getElementById('tabHistoryBtn').addEventListener('click', ()=> switchTab('history'));
+
+  // ---------- Stats (History tab) ----------
+  function formatDate(iso){
+    const d = new Date(iso);
+    return d.toLocaleDateString(undefined, {month:'short', day:'numeric', year:'numeric'}) +
+      ' · ' + d.toLocaleTimeString(undefined, {hour:'numeric', minute:'2-digit'});
+  }
+
+  function computePlayerStats(){
+    const stats = {}; // name -> {games, wins, totalPoints, best, worst}
+    gameHistory.forEach(g=>{
+      g.players.forEach(p=>{
+        if(!stats[p.name]) stats[p.name] = {name:p.name, games:0, wins:0, totalPoints:0, best:null, worst:null};
+        const s = stats[p.name];
+        s.games += 1;
+        s.totalPoints += p.total;
+        if(s.best === null || p.total < s.best) s.best = p.total;
+        if(s.worst === null || p.total > s.worst) s.worst = p.total;
+        if(g.winnerNames.includes(p.name)) s.wins += 1;
+      });
+    });
+    return Object.values(stats).sort((a,b)=> (b.wins/b.games) - (a.wins/a.games) || a.totalPoints/a.games - b.totalPoints/b.games);
+  }
+
+  function renderStats(){
+    const statsBoard = document.getElementById('statsBoard');
+    const pastGames = document.getElementById('pastGames');
+    const pastGamesSub = document.getElementById('pastGamesSub');
+
+    if(gameHistory.length === 0){
+      statsBoard.innerHTML = '<div class="empty">No completed games yet. Finish a game from the Current Game tab to start tracking stats.</div>';
+      pastGames.innerHTML = '';
+      pastGamesSub.textContent = '';
+      return;
+    }
+
+    const stats = computePlayerStats();
+    statsBoard.innerHTML = '';
+    stats.forEach((s, idx)=>{
+      const avg = (s.totalPoints / s.games).toFixed(1);
+      const row = document.createElement('div');
+      row.className = 'stat-row' + (idx===0 ? ' top' : '');
+      row.innerHTML = `
+        <div class="sname">${escapeHtml(s.name)}</div>
+        <div class="scol"><span class="sv">${s.wins}</span><span class="sl">Wins</span></div>
+        <div class="scol"><span class="sv">${s.games}</span><span class="sl">Games</span></div>
+        <div class="scol"><span class="sv">${avg}</span><span class="sl">Avg Pts</span></div>
+      `;
+      statsBoard.appendChild(row);
+    });
+
+    pastGamesSub.textContent = gameHistory.length + ' game' + (gameHistory.length===1?'':'s') + ' recorded';
+    pastGames.innerHTML = '';
+    [...gameHistory].reverse().forEach(g=>{
+      const card = document.createElement('div');
+      card.className = 'game-card';
+      const pillsHtml = g.players.map(p => {
+        const isWinner = g.winnerNames.includes(p.name);
+        return `<span class="gc-pill${isWinner?' win':''}">${isWinner?'♛ ':''}${escapeHtml(p.name)} — ${p.total}</span>`;
+      }).join('');
+      card.innerHTML = `
+        <div class="gc-head">
+          <span class="gc-date">${formatDate(g.timestamp)}</span>
+          <span class="gc-rounds">${g.roundsPlayed} round${g.roundsPlayed===1?'':'s'} played</span>
+        </div>
+        <div class="gc-standings">${pillsHtml}</div>
+      `;
+      pastGames.appendChild(card);
+    });
+  }
+
+  // ---------- Render all ----------
+  function renderAll(){
+    renderRoundInfo();
+    renderRoundTrack();
+    renderBoard();
+    renderHistory();
+    renderFinishButton();
+    save();
+  }
+
+  load();
+  renderAll();
+})();
+</script>
+</body>
+</html>
